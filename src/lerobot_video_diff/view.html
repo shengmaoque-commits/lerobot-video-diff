@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LeRobot Video Diff</title>
+    <style>
+      :root {
+        --ink: #152d41;
+        --dim: #566a7b;
+        --line: #dae3e7;
+        --good: #006958;
+        --bad: #b03227;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f3f6f8;
+        color: var(--ink);
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      header {
+        background: #102f40;
+        color: white;
+      }
+      main,
+      .top {
+        max-width: 1120px;
+        margin: auto;
+        padding: 24px;
+      }
+      .top,
+      .pair,
+      .controls,
+      .buttons,
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .top,
+      .pair {
+        justify-content: space-between;
+      }
+      .top {
+        padding-block: 16px;
+      }
+      .brand {
+        font-size: 17px;
+        font-weight: 680;
+        letter-spacing: -0.4px;
+      }
+      .brand b {
+        color: #70e0c7;
+        margin-right: 9px;
+        font-family: monospace;
+      }
+      #pin {
+        color: #d4e5e9;
+        font:
+          13px ui-monospace,
+          monospace;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 26px;
+        letter-spacing: -0.8px;
+        overflow-wrap: anywhere;
+      }
+      h2 {
+        font-size: 18px;
+        letter-spacing: -0.3px;
+      }
+      p,
+      footer,
+      .dim {
+        color: var(--dim);
+      }
+      .total {
+        padding: 6px 13px;
+        border-radius: 22px;
+        font-weight: 600;
+      }
+      .good {
+        background: #dbf5ec;
+        color: var(--good);
+      }
+      .bad {
+        color: var(--bad);
+        background: #ffede7;
+      }
+      section,
+      .card {
+        background: white;
+        border: 1px solid var(--line);
+        box-shadow: 0 2px 2px #19324305;
+        border-radius: 13px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin: 21px 0;
+      }
+      .card {
+        padding: 16px 20px;
+        font-size: 13px;
+        color: var(--dim);
+      }
+      .card strong {
+        display: block;
+        font-size: 24px;
+        color: var(--ink);
+        margin-top: 3px;
+        letter-spacing: -0.6px;
+      }
+      section {
+        padding: 20px;
+        margin-bottom: 16px;
+        min-width: 0;
+      }
+      select,
+      input,
+      button {
+        background: white;
+        color: var(--ink);
+        border: 1px solid #c8d4da;
+        border-radius: 8px;
+        padding: 8px 11px;
+        font: inherit;
+        max-width: 100%;
+        min-width: 0;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: auto;
+      }
+      button:enabled:hover {
+        background: #ebf6f4;
+      }
+      input {
+        width: 122px;
+      }
+      .choices {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin: 16px 0 11px;
+      }
+      .side {
+        padding: 15px 19px;
+        background: #f6f8fa;
+        border-radius: 9px;
+        border: 1px solid var(--line);
+      }
+      .side .tag {
+        padding: 3px 9px;
+        border-radius: 6px;
+        font-weight: 650;
+        font-size: 12px;
+      }
+      .side h3 {
+        margin: 0;
+        text-transform: uppercase;
+        letter-spacing: 1.4px;
+        font-size: 11px;
+      }
+      .range {
+        font:
+          600 22px/1.5 ui-monospace,
+          monospace;
+        margin: 10px 0;
+        color: #1b465a;
+      }
+      .side p {
+        font-size: 13px;
+      }
+      .summary {
+        font-size: 13px;
+      }
+      .scroll {
+        overflow: auto;
+        max-height: 375px;
+        margin-top: 16px;
+      }
+      table {
+        border-collapse: collapse;
+        text-align: left;
+        width: 100%;
+        white-space: nowrap;
+      }
+      th {
+        color: var(--dim);
+        background: #f5f8f9;
+        position: sticky;
+        top: 0;
+      }
+      td,
+      th {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+        font-size: 13px;
+      }
+      tr.selected {
+        background: #e7f6f2;
+      }
+      td button {
+        font-weight: 650;
+        padding: 1px 6px;
+        border: 0;
+        color: #006958;
+        background: transparent;
+      }
+      td span {
+        border-radius: 5px;
+        padding: 3px 8px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      #cameraLabel,
+      .card {
+        overflow-wrap: anywhere;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      footer {
+        font-size: 12px;
+        padding: 0 2px 12px;
+      }
+      @media (max-width: 770px) {
+        .grid {
+          grid-template-columns: 1fr 1fr;
+          gap: 9px;
+        }
+        .card {
+          padding: 12px;
+        }
+        .choices {
+          grid-template-columns: 1fr;
+        }
+        .top,
+        main,
+        section {
+          padding: 14px;
+        }
+        .card strong {
+          font-size: 20px;
+        }
+        h1 {
+          font-size: 22px;
+        }
+        select {
+          width: 100%;
+        }
+        .controls {
+          width: 100%;
+        }
+        .range {
+          font-size: 17px;
+        }
+        .side {
+          padding: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="top">
+        <div class="brand"><b>[ ⇄ ]</b>LeRobot Video Diff</div>
+        <div id="pin"></div>
+      </div>
+    </header>
+    <main>
+      <noscript>Open report.md and changes.csv for the numerical results.</noscript>
+      <div class="pair">
+        <div>
+          <h1 id="name"></h1>
+          <p id="scope"></p>
+        </div>
+        <span id="verdict" class="total"></span>
+      </div>
+      <div id="cards" class="grid"></div>
+      <section id="inspect" hidden>
+        <div class="pair">
+          <div>
+            <h2 id="selected"></h2>
+            <p id="cameraLabel"></p>
+          </div>
+          <div class="buttons">
+            <button id="previous">← Previous</button><button id="next">Next →</button>
+          </div>
+        </div>
+        <div class="choices" id="panels"></div>
+        <p class="summary" id="explanation"></p>
+      </section>
+      <section>
+        <div class="pair">
+          <h2>Changed or flagged pairs <small id="count" class="dim"></small></h2>
+          <div class="controls">
+            <select id="camera" aria-label="Camera"></select
+            ><select id="status" aria-label="Status"></select
+            ><input
+              id="query"
+              placeholder="Episode #"
+              aria-label="Episode number"
+              inputmode="numeric"
+            /><button id="clear">Reset</button>
+          </div>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Episode</th>
+                <th>Camera</th>
+                <th>Frames</th>
+                <th>Before file</th>
+                <th>After file</th>
+                <th>Outcome</th>
+              </tr>
+            </thead>
+            <tbody id="records"></tbody>
+          </table>
+        </div>
+        <p id="empty" hidden>No matching pairs.</p>
+      </section>
+      <footer>
+        Frame ranges start at zero and exclude the final index. Checks cover episode metadata and
+        MP4 sample counts. Pixel content, actions and sensor synchronization require separate
+        verification.
+      </footer>
+    </main>
+    <script type="application/json" id="data">
+      <!--DATA-->
+    </script>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const { summary: s, files, changes } = JSON.parse($("data").textContent);
+      const c = s.counts,
+        fmt = (n) => Number(n).toLocaleString("en-US");
+      const desc = {
+        resolved: "Resolved",
+        still_invalid: "Still invalid",
+        regression: "Regression",
+        review: "Review",
+      };
+      const el = (tag, label = "", cls = "") => {
+        const e = document.createElement(tag);
+        e.textContent = label;
+        e.className = cls;
+        return e;
+      };
+      const text = (id, label) => {
+        $(id).textContent = label;
+      };
+      const rev = (name) => (name.includes("@") ? name.split("@")[1].slice(0, 10) : name);
+      text("pin", rev(s.before) + " → " + rev(s.after));
+      text("name", s.before.includes("@") ? s.before.split("@")[0] : "Episode mapping review");
+      text(
+        "scope",
+        [
+          fmt(s.episodes) + " episodes",
+          Object.keys(s.cameras).length + " cameras",
+          fmt(c.files) + " files",
+          s.fps + " fps",
+        ].join("  ·  "),
+      );
+      text("verdict", s.needs_review ? "Review required" : "Structural checks passed");
+      $("verdict").classList.add(s.needs_review ? "bad" : "good");
+      for (const [label, value] of [
+        ["Invalid pairs", fmt(c.before_invalid) + " → " + fmt(c.after_invalid)],
+        ["Unassigned frames", fmt(c.before_unassigned) + " → " + fmt(c.after_unassigned)],
+        ["Duplicate assignments", fmt(c.before_duplicate) + " → " + fmt(c.after_duplicate)],
+        ["Unchanged pairs", fmt(c.unchanged) + " / " + fmt(s.episode_camera_pairs)],
+      ]) {
+        const card = el("div", label, "card");
+        card.append(el("strong", value));
+        $("cards").append(card);
+      }
+      const file = (r, p) => r[p + "_chunk"] + "/" + r[p + "_file"];
+      const capacity = new Map(
+        files.map((f) => [f.camera + "/" + f.chunk + "/" + f.file, f.frames]),
+      );
+      const cameraName = (r) => r.camera.replace(/^observation\.images\./, "");
+      changes.sort(
+        (a, b) => Number(a.episode) - Number(b.episode) || a.camera.localeCompare(b.camera, "en"),
+      );
+      $("camera").add(new Option("All cameras", ""));
+      for (const camera of Object.keys(s.cameras)) $("camera").add(new Option(camera, camera));
+      $("status").add(new Option("All outcomes", ""));
+      for (const [id, label] of Object.entries(desc)) $("status").add(new Option(label, id));
+      let rows = [],
+        index = 0;
+      function show(i) {
+        index = i;
+        const r = rows[i];
+        $("inspect").hidden = !r;
+        if (!r) return;
+        $("previous").disabled = i === 0;
+        $("next").disabled = i === rows.length - 1;
+        text("selected", "Episode #" + r.episode + " · " + fmt(r.frames) + " frames");
+        text("cameraLabel", r.camera);
+        $("panels").replaceChildren();
+        for (const p of ["before", "after"]) {
+          const cap = capacity.get(r.camera + "/" + file(r, p)),
+            flags = r[p + "_flags"];
+          const panel = el("div", "", "side"),
+            head = el("div", "", "pair");
+          head.append(
+            el("h3", p + " · Chunk " + r[p + "_chunk"] + " / File " + r[p + "_file"]),
+            el(
+              "span",
+              flags ? flags.replaceAll("_", " ").replaceAll("|", " · ") : "In bounds",
+              "tag " + (flags ? "bad" : "good"),
+            ),
+          );
+          panel.append(
+            head,
+            el("div", "[" + fmt(r[p + "_start"]) + ", " + fmt(r[p + "_end"]) + ")", "range"),
+            el("p", cap == null ? "No matching file" : "Available frames  [0, " + fmt(cap) + ")"),
+          );
+          $("panels").append(panel);
+        }
+        text(
+          "explanation",
+          {
+            resolved:
+              "This interval now fits. Check file coverage for any remaining gaps or overlaps.",
+            regression: "The new interval violates a structural check.",
+            review:
+              "Both intervals pass the range checks. Verify that this remapping is intentional.",
+            still_invalid:
+              "Both versions flag this mapping. Review the file indexes and timestamps.",
+          }[r.status],
+        );
+        document
+          .querySelectorAll("#records tr")
+          .forEach((tr, n) => tr.classList.toggle("selected", i === n));
+      }
+      function filter() {
+        const cam = $("camera").value,
+          state = $("status").value,
+          q = $("query").value.trim();
+        rows = changes.filter(
+          (r) =>
+            (!cam || r.camera === cam) && (!state || r.status === state) && (!q || r.episode === q),
+        );
+        text("count", "· " + fmt(rows.length) + " / " + fmt(changes.length));
+        $("empty").hidden = !!rows.length;
+        $("records").replaceChildren();
+        rows.forEach((r, i) => {
+          const tr = el("tr"),
+            td = el("td"),
+            button = el("button", "#" + r.episode);
+          button.onclick = () => show(i);
+          td.append(button);
+          tr.append(td);
+          for (const label of [cameraName(r), fmt(r.frames), file(r, "before"), file(r, "after")])
+            tr.append(el("td", label));
+          const status = el("td");
+          status.append(el("span", desc[r.status], r.status === "resolved" ? "good" : "bad"));
+          tr.append(status);
+          $("records").append(tr);
+        });
+        show(0);
+      }
+      $("previous").onclick = () => show(index - 1);
+      $("next").onclick = () => show(index + 1);
+      $("camera").onchange = $("status").onchange = $("query").oninput = filter;
+      $("clear").onclick = () => {
+        $("camera").value = $("query").value = $("status").value = "";
+        filter();
+      };
+      filter();
+    </script>
+  </body>
+</html>

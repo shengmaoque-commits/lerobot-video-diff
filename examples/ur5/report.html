@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LeRobot Video Diff</title>
+    <style>
+      :root {
+        --ink: #152d41;
+        --dim: #566a7b;
+        --line: #dae3e7;
+        --good: #006958;
+        --bad: #b03227;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f3f6f8;
+        color: var(--ink);
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      header {
+        background: #102f40;
+        color: white;
+      }
+      main,
+      .top {
+        max-width: 1120px;
+        margin: auto;
+        padding: 24px;
+      }
+      .top,
+      .pair,
+      .controls,
+      .buttons,
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .top,
+      .pair {
+        justify-content: space-between;
+      }
+      .top {
+        padding-block: 16px;
+      }
+      .brand {
+        font-size: 17px;
+        font-weight: 680;
+        letter-spacing: -0.4px;
+      }
+      .brand b {
+        color: #70e0c7;
+        margin-right: 9px;
+        font-family: monospace;
+      }
+      #pin {
+        color: #d4e5e9;
+        font:
+          13px ui-monospace,
+          monospace;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 26px;
+        letter-spacing: -0.8px;
+        overflow-wrap: anywhere;
+      }
+      h2 {
+        font-size: 18px;
+        letter-spacing: -0.3px;
+      }
+      p,
+      footer,
+      .dim {
+        color: var(--dim);
+      }
+      .total {
+        padding: 6px 13px;
+        border-radius: 22px;
+        font-weight: 600;
+      }
+      .good {
+        background: #dbf5ec;
+        color: var(--good);
+      }
+      .bad {
+        color: var(--bad);
+        background: #ffede7;
+      }
+      section,
+      .card {
+        background: white;
+        border: 1px solid var(--line);
+        box-shadow: 0 2px 2px #19324305;
+        border-radius: 13px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin: 21px 0;
+      }
+      .card {
+        padding: 16px 20px;
+        font-size: 13px;
+        color: var(--dim);
+      }
+      .card strong {
+        display: block;
+        font-size: 24px;
+        color: var(--ink);
+        margin-top: 3px;
+        letter-spacing: -0.6px;
+      }
+      section {
+        padding: 20px;
+        margin-bottom: 16px;
+        min-width: 0;
+      }
+      select,
+      input,
+      button {
+        background: white;
+        color: var(--ink);
+        border: 1px solid #c8d4da;
+        border-radius: 8px;
+        padding: 8px 11px;
+        font: inherit;
+        max-width: 100%;
+        min-width: 0;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: auto;
+      }
+      button:enabled:hover {
+        background: #ebf6f4;
+      }
+      input {
+        width: 122px;
+      }
+      .choices {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin: 16px 0 11px;
+      }
+      .side {
+        padding: 15px 19px;
+        background: #f6f8fa;
+        border-radius: 9px;
+        border: 1px solid var(--line);
+      }
+      .side .tag {
+        padding: 3px 9px;
+        border-radius: 6px;
+        font-weight: 650;
+        font-size: 12px;
+      }
+      .side h3 {
+        margin: 0;
+        text-transform: uppercase;
+        letter-spacing: 1.4px;
+        font-size: 11px;
+      }
+      .range {
+        font:
+          600 22px/1.5 ui-monospace,
+          monospace;
+        margin: 10px 0;
+        color: #1b465a;
+      }
+      .side p {
+        font-size: 13px;
+      }
+      .summary {
+        font-size: 13px;
+      }
+      .scroll {
+        overflow: auto;
+        max-height: 375px;
+        margin-top: 16px;
+      }
+      table {
+        border-collapse: collapse;
+        text-align: left;
+        width: 100%;
+        white-space: nowrap;
+      }
+      th {
+        color: var(--dim);
+        background: #f5f8f9;
+        position: sticky;
+        top: 0;
+      }
+      td,
+      th {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+        font-size: 13px;
+      }
+      tr.selected {
+        background: #e7f6f2;
+      }
+      td button {
+        font-weight: 650;
+        padding: 1px 6px;
+        border: 0;
+        color: #006958;
+        background: transparent;
+      }
+      td span {
+        border-radius: 5px;
+        padding: 3px 8px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      #cameraLabel,
+      .card {
+        overflow-wrap: anywhere;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      footer {
+        font-size: 12px;
+        padding: 0 2px 12px;
+      }
+      @media (max-width: 770px) {
+        .grid {
+          grid-template-columns: 1fr 1fr;
+          gap: 9px;
+        }
+        .card {
+          padding: 12px;
+        }
+        .choices {
+          grid-template-columns: 1fr;
+        }
+        .top,
+        main,
+        section {
+          padding: 14px;
+        }
+        .card strong {
+          font-size: 20px;
+        }
+        h1 {
+          font-size: 22px;
+        }
+        select {
+          width: 100%;
+        }
+        .controls {
+          width: 100%;
+        }
+        .range {
+          font-size: 17px;
+        }
+        .side {
+          padding: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="top">
+        <div class="brand"><b>[ ⇄ ]</b>LeRobot Video Diff</div>
+        <div id="pin"></div>
+      </div>
+    </header>
+    <main>
+      <noscript>Open report.md and changes.csv for the numerical results.</noscript>
+      <div class="pair">
+        <div>
+          <h1 id="name"></h1>
+          <p id="scope"></p>
+        </div>
+        <span id="verdict" class="total"></span>
+      </div>
+      <div id="cards" class="grid"></div>
+      <section id="inspect" hidden>
+        <div class="pair">
+          <div>
+            <h2 id="selected"></h2>
+            <p id="cameraLabel"></p>
+          </div>
+          <div class="buttons">
+            <button id="previous">← Previous</button><button id="next">Next →</button>
+          </div>
+        </div>
+        <div class="choices" id="panels"></div>
+        <p class="summary" id="explanation"></p>
+      </section>
+      <section>
+        <div class="pair">
+          <h2>Changed or flagged pairs <small id="count" class="dim"></small></h2>
+          <div class="controls">
+            <select id="camera" aria-label="Camera"></select
+            ><select id="status" aria-label="Status"></select
+            ><input
+              id="query"
+              placeholder="Episode #"
+              aria-label="Episode number"
+              inputmode="numeric"
+            /><button id="clear">Reset</button>
+          </div>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Episode</th>
+                <th>Camera</th>
+                <th>Frames</th>
+                <th>Before file</th>
+                <th>After file</th>
+                <th>Outcome</th>
+              </tr>
+            </thead>
+            <tbody id="records"></tbody>
+          </table>
+        </div>
+        <p id="empty" hidden>No matching pairs.</p>
+      </section>
+      <footer>
+        Frame ranges start at zero and exclude the final index. Checks cover episode metadata and
+        MP4 sample counts. Pixel content, actions and sensor synchronization require separate
+        verification.
+      </footer>
+    </main>
+    <script type="application/json" id="data">
+      {"summary":{"schema":1,"before":"lerobot/berkeley_autolab_ur5@c4e26a697fc4c04776b0558f83e563d14be0109f","after":"lerobot/berkeley_autolab_ur5@4d00d96130dbf01663629b4c3ca61d9feb97612c","metadata_sha256":{"before":{"meta/info.json":"4df0741c5bd3800bb54cd1bcad634e0bc0a0618031a9c6609c032a011475fb3f","meta/episodes/chunk-000/file-000.parquet":"321fdb3269f62276aaaabdf71bcbf10eaca21a5a56416978ce9eee29a9c7c0ae"},"after":{"meta/info.json":"4df0741c5bd3800bb54cd1bcad634e0bc0a0618031a9c6609c032a011475fb3f","meta/episodes/chunk-000/file-000.parquet":"e83ba464f58dae2c0b6e9734878ec535b3521f5d969b7635b6b4e111f7cf88c3"}},"fps":5,"grid_tolerance_frames":0.001,"episodes":1000,"frames_per_camera":97939,"episode_camera_pairs":3000,"video_bytes":15484984177,"header_bytes":1943993,"counts":{"resolved":28,"regression":0,"still_invalid":0,"review":0,"unchanged":2972,"files":31,"video_frames":293817,"before_unassigned":2721,"after_unassigned":0,"before_duplicate":0,"after_duplicate":0,"changed":28,"before_invalid":28,"after_invalid":0,"resolved_frames":2721},"cameras":{"observation.images.hand_image":{"resolved":0,"regression":0,"still_invalid":0,"review":0,"unchanged":1000,"files":1,"video_frames":97939,"before_unassigned":0,"after_unassigned":0,"before_duplicate":0,"after_duplicate":0,"changed":0,"before_invalid":0,"after_invalid":0,"resolved_frames":0},"observation.images.image":{"resolved":3,"regression":0,"still_invalid":0,"review":0,"unchanged":997,"files":4,"video_frames":97939,"before_unassigned":270,"after_unassigned":0,"before_duplicate":0,"after_duplicate":0,"changed":3,"before_invalid":3,"after_invalid":0,"resolved_frames":270},"observation.images.image_with_depth":{"resolved":25,"regression":0,"still_invalid":0,"review":0,"unchanged":975,"files":26,"video_frames":97939,"before_unassigned":2451,"after_unassigned":0,"before_duplicate":0,"after_duplicate":0,"changed":25,"before_invalid":25,"after_invalid":0,"resolved_frames":2451}},"needs_review":false,"version":"0.1.0"},"files":[{"camera":"observation.images.hand_image","chunk":0,"file":0,"frames":97939,"fps":"5","bytes":477514903,"header_bytes":597655,"object_id":"3138f63db964063aaa03c226116f2edacd0e953637911272f294ced8854ac375","before_unassigned":0,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image","chunk":0,"file":0,"frames":30091,"fps":"5","bytes":523921246,"header_bytes":190235,"object_id":"861da514f0c937e28fa5be470bd38f8b1ac2f92ebab6e5204e009e202a8051a5","before_unassigned":0,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image","chunk":0,"file":1,"frames":30093,"fps":"5","bytes":522395786,"header_bytes":190039,"object_id":"2d14073be9228d83c724bb50b45f565fc48e11759a190a9d444c6b81d28b0a21","before_unassigned":84,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image","chunk":0,"file":2,"frames":30001,"fps":"5","bytes":522701890,"header_bytes":189507,"object_id":"6d18d58e94f34ce9993fa8f17524558243367beab94ec7879a5e2605bb21ff00","before_unassigned":98,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image","chunk":0,"file":3,"frames":7754,"fps":"5","bytes":135169561,"header_bytes":50335,"object_id":"fff338019cc413bcfbf5a6b47aad87e722046f9c9298ee96beea8b487532bba1","before_unassigned":88,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":0,"frames":3839,"fps":"5","bytes":519182432,"header_bytes":28439,"object_id":"95fc21507948f80a25cedadbb0353ee2d10c8f9d99733056a660b04a09eb8443","before_unassigned":0,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":1,"frames":3771,"fps":"5","bytes":514914077,"header_bytes":27907,"object_id":"314ef5782d6cfda69a7d213857ff12a57a6dd9ec0d658d85994c3a4a686b698e","before_unassigned":114,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":2,"frames":3820,"fps":"5","bytes":520982973,"header_bytes":28343,"object_id":"b9ad56fde0dd0e91d9bef7ba3291c4a636d98c8798475dc3b7304240f18f3401","before_unassigned":94,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":3,"frames":3825,"fps":"5","bytes":519682370,"header_bytes":28267,"object_id":"d3acbb0759995b0b8b3c42d79acf5436aecf8245184a5b500832f784afcbdc89","before_unassigned":81,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":4,"frames":3762,"fps":"5","bytes":508289306,"header_bytes":27727,"object_id":"0165fa934427f81b3b7bd70fe9b9a201c6fa04420402568346b02c1eea309aa7","before_unassigned":105,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":5,"frames":3803,"fps":"5","bytes":519874509,"header_bytes":28167,"object_id":"8e3b4fb33becd76b9efd5bddbf863594b5f496a075ed69151338fd14d4d4e5af","before_unassigned":117,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":6,"frames":3862,"fps":"5","bytes":523466665,"header_bytes":28567,"object_id":"ea4b0c117acd1581febd84dd888f0cd5199891a97334138add977ea48efefc5b","before_unassigned":99,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":7,"frames":3778,"fps":"5","bytes":513825027,"header_bytes":27995,"object_id":"6031e1cba9d237c8576aa80f496f42a8fad0478f56badf905f9109d5faf011b3","before_unassigned":64,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":8,"frames":3753,"fps":"5","bytes":510796513,"header_bytes":28071,"object_id":"942b559d0089e4dbc2f7c45c5446a55559969298a6ba7cf3e5b8a20f9eff9bd1","before_unassigned":118,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":9,"frames":3768,"fps":"5","bytes":516949199,"header_bytes":27927,"object_id":"e9f10f05d8765fcfe15f47e86b5fd573bfd525110ea43cb9902b7eaba7f65580","before_unassigned":99,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":10,"frames":3791,"fps":"5","bytes":511237792,"header_bytes":28219,"object_id":"b7f05c06b7b82e0eafd19379c14632ca966721fc35990ad0a322fbffe4a065de","before_unassigned":128,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":11,"frames":3874,"fps":"5","bytes":522692795,"header_bytes":28727,"object_id":"0d1dae28e0d8acbe31f140a081d77f81d961a99a552e38bba1716b5c36f31d05","before_unassigned":100,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":12,"frames":3809,"fps":"5","bytes":513601822,"header_bytes":28315,"object_id":"a81184800c5ecaad2f5265672daa0be0b16c9e0612c5919ff7acf05fab3239ea","before_unassigned":89,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":13,"frames":3817,"fps":"5","bytes":516520858,"header_bytes":28303,"object_id":"09290b3dba7135c67ebfbf8a0c27fa9f81275aa3e506172ba01f18836cfaf192","before_unassigned":82,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":14,"frames":3769,"fps":"5","bytes":512123425,"header_bytes":27915,"object_id":"a47203bfb0f318442f880ade8a773014e22e2c9c0b31fbb5ac618177348e2da1","before_unassigned":109,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":15,"frames":3830,"fps":"5","bytes":524172586,"header_bytes":28343,"object_id":"7e3e2e6e63e5c9f35e83823a08fdd18561735105f1eef17d2744b7d44e0a73cc","before_unassigned":113,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":16,"frames":3777,"fps":"5","bytes":513803133,"header_bytes":27903,"object_id":"90aafc0169080624e8980073fae153e6add0eff7fe0d27b203206a4e7615efe9","before_unassigned":78,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":17,"frames":3828,"fps":"5","bytes":520546389,"header_bytes":28267,"object_id":"4b6e544787df48791526f6aaaa8039f221782c93e88e17c6ed65c625b09de331","before_unassigned":84,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":18,"frames":3755,"fps":"5","bytes":511329826,"header_bytes":27887,"object_id":"91502757d5916b4e6d5ea690997b73f07eb0cf477c3048336191466798a7c262","before_unassigned":80,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":19,"frames":3806,"fps":"5","bytes":516042693,"header_bytes":28239,"object_id":"bc5115c7900715976839c435702674bb33e0719307b27cb8879884e8f52ca2b8","before_unassigned":95,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":20,"frames":3850,"fps":"5","bytes":522936053,"header_bytes":28491,"object_id":"e7fe99ec669f2eb62e0831810495dbbae75dca38d84a2dc69522276b5a7617ca","before_unassigned":92,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":21,"frames":3821,"fps":"5","bytes":520007811,"header_bytes":28163,"object_id":"3c5e1b5e95fc0b77273d712443dd30f595b9edf36b057a6882a6184c42277e8a","before_unassigned":109,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":22,"frames":3862,"fps":"5","bytes":520791255,"header_bytes":28687,"object_id":"101c1239887bdeb53a613b828ee38bed018fdabbe296209f37bce64ad8fe6dcc","before_unassigned":102,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":23,"frames":3795,"fps":"5","bytes":515230437,"header_bytes":28111,"object_id":"bf2391d61dc082ed144d1229b728e96eb3ed4242ef53d16a710217bbf75902e9","before_unassigned":106,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":24,"frames":3797,"fps":"5","bytes":515088807,"header_bytes":28219,"object_id":"50cb08976820d0f1fb80c0612bec30b2b2020533fc6f0a383c11fe33f40a8d5d","before_unassigned":82,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0},{"camera":"observation.images.image_with_depth","chunk":0,"file":25,"frames":2777,"fps":"5","bytes":379192038,"header_bytes":21023,"object_id":"7e122ba0edc03e6a232396e80b8f493dddc24a949860a0e0dd95095995c4473e","before_unassigned":111,"before_duplicate":0,"after_unassigned":0,"after_duplicate":0}],"changes":[{"episode":"305","camera":"observation.images.image","frames":"84","status":"resolved","changed":"1","before_chunk":"0","before_file":"0","before_start":"30091","before_end":"30175","before_flags":"past_end","after_chunk":"0","after_file":"1","after_start":"0","after_end":"84","after_flags":""},{"episode":"613","camera":"observation.images.image","frames":"98","status":"resolved","changed":"1","before_chunk":"0","before_file":"1","before_start":"30093","before_end":"30191","before_flags":"past_end","after_chunk":"0","after_file":"2","after_start":"0","after_end":"98","after_flags":""},{"episode":"921","camera":"observation.images.image","frames":"88","status":"resolved","changed":"1","before_chunk":"0","before_file":"2","before_start":"30001","before_end":"30089","before_flags":"past_end","after_chunk":"0","after_file":"3","after_start":"0","after_end":"88","after_flags":""},{"episode":"40","camera":"observation.images.image_with_depth","frames":"114","status":"resolved","changed":"1","before_chunk":"0","before_file":"0","before_start":"3839","before_end":"3953","before_flags":"past_end","after_chunk":"0","after_file":"1","after_start":"0","after_end":"114","after_flags":""},{"episode":"77","camera":"observation.images.image_with_depth","frames":"94","status":"resolved","changed":"1","before_chunk":"0","before_file":"1","before_start":"3771","before_end":"3865","before_flags":"past_end","after_chunk":"0","after_file":"2","after_start":"0","after_end":"94","after_flags":""},{"episode":"115","camera":"observation.images.image_with_depth","frames":"81","status":"resolved","changed":"1","before_chunk":"0","before_file":"2","before_start":"3820","before_end":"3901","before_flags":"past_end","after_chunk":"0","after_file":"3","after_start":"0","after_end":"81","after_flags":""},{"episode":"154","camera":"observation.images.image_with_depth","frames":"105","status":"resolved","changed":"1","before_chunk":"0","before_file":"3","before_start":"3825","before_end":"3930","before_flags":"past_end","after_chunk":"0","after_file":"4","after_start":"0","after_end":"105","after_flags":""},{"episode":"191","camera":"observation.images.image_with_depth","frames":"117","status":"resolved","changed":"1","before_chunk":"0","before_file":"4","before_start":"3762","before_end":"3879","before_flags":"past_end","after_chunk":"0","after_file":"5","after_start":"0","after_end":"117","after_flags":""},{"episode":"230","camera":"observation.images.image_with_depth","frames":"99","status":"resolved","changed":"1","before_chunk":"0","before_file":"5","before_start":"3803","before_end":"3902","before_flags":"past_end","after_chunk":"0","after_file":"6","after_start":"0","after_end":"99","after_flags":""},{"episode":"269","camera":"observation.images.image_with_depth","frames":"64","status":"resolved","changed":"1","before_chunk":"0","before_file":"6","before_start":"3862","before_end":"3926","before_flags":"past_end","after_chunk":"0","after_file":"7","after_start":"0","after_end":"64","after_flags":""},{"episode":"309","camera":"observation.images.image_with_depth","frames":"118","status":"resolved","changed":"1","before_chunk":"0","before_file":"7","before_start":"3778","before_end":"3896","before_flags":"past_end","after_chunk":"0","after_file":"8","after_start":"0","after_end":"118","after_flags":""},{"episode":"346","camera":"observation.images.image_with_depth","frames":"99","status":"resolved","changed":"1","before_chunk":"0","before_file":"8","before_start":"3753","before_end":"3852","before_flags":"past_end","after_chunk":"0","after_file":"9","after_start":"0","after_end":"99","after_flags":""},{"episode":"384","camera":"observation.images.image_with_depth","frames":"128","status":"resolved","changed":"1","before_chunk":"0","before_file":"9","before_start":"3768","before_end":"3896","before_flags":"past_end","after_chunk":"0","after_file":"10","after_start":"0","after_end":"128","after_flags":""},{"episode":"423","camera":"observation.images.image_with_depth","frames":"100","status":"resolved","changed":"1","before_chunk":"0","before_file":"10","before_start":"3791","before_end":"3891","before_flags":"past_end","after_chunk":"0","after_file":"11","after_start":"0","after_end":"100","after_flags":""},{"episode":"463","camera":"observation.images.image_with_depth","frames":"89","status":"resolved","changed":"1","before_chunk":"0","before_file":"11","before_start":"3874","before_end":"3963","before_flags":"past_end","after_chunk":"0","after_file":"12","after_start":"0","after_end":"89","after_flags":""},{"episode":"504","camera":"observation.images.image_with_depth","frames":"82","status":"resolved","changed":"1","before_chunk":"0","before_file":"12","before_start":"3809","before_end":"3891","before_flags":"past_end","after_chunk":"0","after_file":"13","after_start":"0","after_end":"82","after_flags":""},{"episode":"543","camera":"observation.images.image_with_depth","frames":"109","status":"resolved","changed":"1","before_chunk":"0","before_file":"13","before_start":"3817","before_end":"3926","before_flags":"past_end","after_chunk":"0","after_file":"14","after_start":"0","after_end":"109","after_flags":""},{"episode":"581","camera":"observation.images.image_with_depth","frames":"113","status":"resolved","changed":"1","before_chunk":"0","before_file":"14","before_start":"3769","before_end":"3882","before_flags":"past_end","after_chunk":"0","after_file":"15","after_start":"0","after_end":"113","after_flags":""},{"episode":"620","camera":"observation.images.image_with_depth","frames":"78","status":"resolved","changed":"1","before_chunk":"0","before_file":"15","before_start":"3830","before_end":"3908","before_flags":"past_end","after_chunk":"0","after_file":"16","after_start":"0","after_end":"78","after_flags":""},{"episode":"659","camera":"observation.images.image_with_depth","frames":"84","status":"resolved","changed":"1","before_chunk":"0","before_file":"16","before_start":"3777","before_end":"3861","before_flags":"past_end","after_chunk":"0","after_file":"17","after_start":"0","after_end":"84","after_flags":""},{"episode":"697","camera":"observation.images.image_with_depth","frames":"80","status":"resolved","changed":"1","before_chunk":"0","before_file":"17","before_start":"3828","before_end":"3908","before_flags":"past_end","after_chunk":"0","after_file":"18","after_start":"0","after_end":"80","after_flags":""},{"episode":"736","camera":"observation.images.image_with_depth","frames":"95","status":"resolved","changed":"1","before_chunk":"0","before_file":"18","before_start":"3755","before_end":"3850","before_flags":"past_end","after_chunk":"0","after_file":"19","after_start":"0","after_end":"95","after_flags":""},{"episode":"775","camera":"observation.images.image_with_depth","frames":"92","status":"resolved","changed":"1","before_chunk":"0","before_file":"19","before_start":"3806","before_end":"3898","before_flags":"past_end","after_chunk":"0","after_file":"20","after_start":"0","after_end":"92","after_flags":""},{"episode":"815","camera":"observation.images.image_with_depth","frames":"109","status":"resolved","changed":"1","before_chunk":"0","before_file":"20","before_start":"3850","before_end":"3959","before_flags":"past_end","after_chunk":"0","after_file":"21","after_start":"0","after_end":"109","after_flags":""},{"episode":"854","camera":"observation.images.image_with_depth","frames":"102","status":"resolved","changed":"1","before_chunk":"0","before_file":"21","before_start":"3821","before_end":"3923","before_flags":"past_end","after_chunk":"0","after_file":"22","after_start":"0","after_end":"102","after_flags":""},{"episode":"894","camera":"observation.images.image_with_depth","frames":"106","status":"resolved","changed":"1","before_chunk":"0","before_file":"22","before_start":"3862","before_end":"3968","before_flags":"past_end","after_chunk":"0","after_file":"23","after_start":"0","after_end":"106","after_flags":""},{"episode":"934","camera":"observation.images.image_with_depth","frames":"82","status":"resolved","changed":"1","before_chunk":"0","before_file":"23","before_start":"3795","before_end":"3877","before_flags":"past_end","after_chunk":"0","after_file":"24","after_start":"0","after_end":"82","after_flags":""},{"episode":"972","camera":"observation.images.image_with_depth","frames":"111","status":"resolved","changed":"1","before_chunk":"0","before_file":"24","before_start":"3797","before_end":"3908","before_flags":"past_end","after_chunk":"0","after_file":"25","after_start":"0","after_end":"111","after_flags":""}]}
+    </script>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const { summary: s, files, changes } = JSON.parse($("data").textContent);
+      const c = s.counts,
+        fmt = (n) => Number(n).toLocaleString("en-US");
+      const desc = {
+        resolved: "Resolved",
+        still_invalid: "Still invalid",
+        regression: "Regression",
+        review: "Review",
+      };
+      const el = (tag, label = "", cls = "") => {
+        const e = document.createElement(tag);
+        e.textContent = label;
+        e.className = cls;
+        return e;
+      };
+      const text = (id, label) => {
+        $(id).textContent = label;
+      };
+      const rev = (name) => (name.includes("@") ? name.split("@")[1].slice(0, 10) : name);
+      text("pin", rev(s.before) + " → " + rev(s.after));
+      text("name", s.before.includes("@") ? s.before.split("@")[0] : "Episode mapping review");
+      text(
+        "scope",
+        [
+          fmt(s.episodes) + " episodes",
+          Object.keys(s.cameras).length + " cameras",
+          fmt(c.files) + " files",
+          s.fps + " fps",
+        ].join("  ·  "),
+      );
+      text("verdict", s.needs_review ? "Review required" : "Structural checks passed");
+      $("verdict").classList.add(s.needs_review ? "bad" : "good");
+      for (const [label, value] of [
+        ["Invalid pairs", fmt(c.before_invalid) + " → " + fmt(c.after_invalid)],
+        ["Unassigned frames", fmt(c.before_unassigned) + " → " + fmt(c.after_unassigned)],
+        ["Duplicate assignments", fmt(c.before_duplicate) + " → " + fmt(c.after_duplicate)],
+        ["Unchanged pairs", fmt(c.unchanged) + " / " + fmt(s.episode_camera_pairs)],
+      ]) {
+        const card = el("div", label, "card");
+        card.append(el("strong", value));
+        $("cards").append(card);
+      }
+      const file = (r, p) => r[p + "_chunk"] + "/" + r[p + "_file"];
+      const capacity = new Map(
+        files.map((f) => [f.camera + "/" + f.chunk + "/" + f.file, f.frames]),
+      );
+      const cameraName = (r) => r.camera.replace(/^observation\.images\./, "");
+      changes.sort(
+        (a, b) => Number(a.episode) - Number(b.episode) || a.camera.localeCompare(b.camera, "en"),
+      );
+      $("camera").add(new Option("All cameras", ""));
+      for (const camera of Object.keys(s.cameras)) $("camera").add(new Option(camera, camera));
+      $("status").add(new Option("All outcomes", ""));
+      for (const [id, label] of Object.entries(desc)) $("status").add(new Option(label, id));
+      let rows = [],
+        index = 0;
+      function show(i) {
+        index = i;
+        const r = rows[i];
+        $("inspect").hidden = !r;
+        if (!r) return;
+        $("previous").disabled = i === 0;
+        $("next").disabled = i === rows.length - 1;
+        text("selected", "Episode #" + r.episode + " · " + fmt(r.frames) + " frames");
+        text("cameraLabel", r.camera);
+        $("panels").replaceChildren();
+        for (const p of ["before", "after"]) {
+          const cap = capacity.get(r.camera + "/" + file(r, p)),
+            flags = r[p + "_flags"];
+          const panel = el("div", "", "side"),
+            head = el("div", "", "pair");
+          head.append(
+            el("h3", p + " · Chunk " + r[p + "_chunk"] + " / File " + r[p + "_file"]),
+            el(
+              "span",
+              flags ? flags.replaceAll("_", " ").replaceAll("|", " · ") : "In bounds",
+              "tag " + (flags ? "bad" : "good"),
+            ),
+          );
+          panel.append(
+            head,
+            el("div", "[" + fmt(r[p + "_start"]) + ", " + fmt(r[p + "_end"]) + ")", "range"),
+            el("p", cap == null ? "No matching file" : "Available frames  [0, " + fmt(cap) + ")"),
+          );
+          $("panels").append(panel);
+        }
+        text(
+          "explanation",
+          {
+            resolved:
+              "This interval now fits. Check file coverage for any remaining gaps or overlaps.",
+            regression: "The new interval violates a structural check.",
+            review:
+              "Both intervals pass the range checks. Verify that this remapping is intentional.",
+            still_invalid:
+              "Both versions flag this mapping. Review the file indexes and timestamps.",
+          }[r.status],
+        );
+        document
+          .querySelectorAll("#records tr")
+          .forEach((tr, n) => tr.classList.toggle("selected", i === n));
+      }
+      function filter() {
+        const cam = $("camera").value,
+          state = $("status").value,
+          q = $("query").value.trim();
+        rows = changes.filter(
+          (r) =>
+            (!cam || r.camera === cam) && (!state || r.status === state) && (!q || r.episode === q),
+        );
+        text("count", "· " + fmt(rows.length) + " / " + fmt(changes.length));
+        $("empty").hidden = !!rows.length;
+        $("records").replaceChildren();
+        rows.forEach((r, i) => {
+          const tr = el("tr"),
+            td = el("td"),
+            button = el("button", "#" + r.episode);
+          button.onclick = () => show(i);
+          td.append(button);
+          tr.append(td);
+          for (const label of [cameraName(r), fmt(r.frames), file(r, "before"), file(r, "after")])
+            tr.append(el("td", label));
+          const status = el("td");
+          status.append(el("span", desc[r.status], r.status === "resolved" ? "good" : "bad"));
+          tr.append(status);
+          $("records").append(tr);
+        });
+        show(0);
+      }
+      $("previous").onclick = () => show(index - 1);
+      $("next").onclick = () => show(index + 1);
+      $("camera").onchange = $("status").onchange = $("query").oninput = filter;
+      $("clear").onclick = () => {
+        $("camera").value = $("query").value = $("status").value = "";
+        filter();
+      };
+      filter();
+    </script>
+  </body>
+</html>

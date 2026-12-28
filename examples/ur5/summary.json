@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "before": "lerobot/berkeley_autolab_ur5@c4e26a697fc4c04776b0558f83e563d14be0109f",
+  "after": "lerobot/berkeley_autolab_ur5@4d00d96130dbf01663629b4c3ca61d9feb97612c",
+  "metadata_sha256": {
+    "before": {
+      "meta/info.json": "4df0741c5bd3800bb54cd1bcad634e0bc0a0618031a9c6609c032a011475fb3f",
+      "meta/episodes/chunk-000/file-000.parquet": "321fdb3269f62276aaaabdf71bcbf10eaca21a5a56416978ce9eee29a9c7c0ae"
+    },
+    "after": {
+      "meta/info.json": "4df0741c5bd3800bb54cd1bcad634e0bc0a0618031a9c6609c032a011475fb3f",
+      "meta/episodes/chunk-000/file-000.parquet": "e83ba464f58dae2c0b6e9734878ec535b3521f5d969b7635b6b4e111f7cf88c3"
+    }
+  },
+  "fps": 5,
+  "grid_tolerance_frames": 0.001,
+  "episodes": 1000,
+  "frames_per_camera": 97939,
+  "episode_camera_pairs": 3000,
+  "video_bytes": 15484984177,
+  "header_bytes": 1943993,
+  "counts": {
+    "resolved": 28,
+    "regression": 0,
+    "still_invalid": 0,
+    "review": 0,
+    "unchanged": 2972,
+    "files": 31,
+    "video_frames": 293817,
+    "before_unassigned": 2721,
+    "after_unassigned": 0,
+    "before_duplicate": 0,
+    "after_duplicate": 0,
+    "changed": 28,
+    "before_invalid": 28,
+    "after_invalid": 0,
+    "resolved_frames": 2721
+  },
+  "cameras": {
+    "observation.images.hand_image": {
+      "resolved": 0,
+      "regression": 0,
+      "still_invalid": 0,
+      "review": 0,
+      "unchanged": 1000,
+      "files": 1,
+      "video_frames": 97939,
+      "before_unassigned": 0,
+      "after_unassigned": 0,
+      "before_duplicate": 0,
+      "after_duplicate": 0,
+      "changed": 0,
+      "before_invalid": 0,
+      "after_invalid": 0,
+      "resolved_frames": 0
+    },
+    "observation.images.image": {
+      "resolved": 3,
+      "regression": 0,
+      "still_invalid": 0,
+      "review": 0,
+      "unchanged": 997,
+      "files": 4,
+      "video_frames": 97939,
+      "before_unassigned": 270,
+      "after_unassigned": 0,
+      "before_duplicate": 0,
+      "after_duplicate": 0,
+      "changed": 3,
+      "before_invalid": 3,
+      "after_invalid": 0,
+      "resolved_frames": 270
+    },
+    "observation.images.image_with_depth": {
+      "resolved": 25,
+      "regression": 0,
+      "still_invalid": 0,
+      "review": 0,
+      "unchanged": 975,
+      "files": 26,
+      "video_frames": 97939,
+      "before_unassigned": 2451,
+      "after_unassigned": 0,
+      "before_duplicate": 0,
+      "after_duplicate": 0,
+      "changed": 25,
+      "before_invalid": 25,
+      "after_invalid": 0,
+      "resolved_frames": 2451
+    }
+  },
+  "needs_review": false,
+  "version": "0.1.0"
+}
